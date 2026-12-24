@@ -89,6 +89,9 @@ jobs:
           echo "gradle exit code: $code"
           python3 scripts/summarize_teavm.py work/teavm-probe.log
           grep -E "Maximum resident|Elapsed" work/teavm-time.txt || true
+          if [ -r /sys/fs/cgroup/memory.peak ]; then
+            echo "cgroup memory.peak (bytes): $(cat /sys/fs/cgroup/memory.peak)"
+          fi
           exit $code
 
       - name: Upload logs

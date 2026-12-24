@@ -3,7 +3,12 @@
 Stages are in order. Each stage ends with a GitHub Actions run and a note in
 `docs/BUILD_NOTES.md`.
 
-## Stage 0 - Fetch, decompile, probe (this repo, now)
+## Stage 0 - Fetch, decompile, probe (done, run 1)
+
+Result of run 1 (2026-12-24): fetch passed (0.75 s), decompile passed (84 s,
+5,363 `.java` files, 5.5 GiB peak), TeaVM probe failed as expected in 1 min
+49 s with 292 problem messages (80 distinct). The group list and measurements
+are in `docs/BUILD_NOTES.md`. The next work is stage 1.
 
 1. `scripts/fetch_minecraft.py` downloads the official 1.21.1 client jar, its
    97 library jars and the asset index (assets optional) from Mojang.
