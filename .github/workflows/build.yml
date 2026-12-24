@@ -1,0 +1,103 @@
+name: Build 1.21.1 client
+
+on:
+  workflow_dispatch:
+    inputs:
+      assets:
+        description: "Also download the 1.21.1 assets (~830 MB)"
+        required: false
+        default: "false"
+        type: string
+      probe_timeout:
+        description: "TeaVM probe timeout in seconds"
+        required: false
+        default: "1500"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-1-21-1
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Fetch 1.21.1 and run the TeaVM probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Runner info
+        run: |
+          nproc
+          free -h
+          df -h .
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Cache Minecraft files and tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            .minecraft
+            .tools
+          key: mc-1.21.1-assets-${{ inputs.assets }}-${{ hashFiles('port_version.json') }}
+
+      - name: Fetch Minecraft 1.21.1 files
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          args="--minecraft-dir .minecraft --jobs 16"
+          if [ "${{ inputs.assets }}" != "true" ]; then
+            args="$args --skip-assets"
+          fi
+          /usr/bin/time -v -o work/fetch-time.txt python scripts/fetch_minecraft.py $args 2>&1 | tee work/fetch.log
+          grep -E "Maximum resident|Elapsed" work/fetch-time.txt || true
+
+      - name: Decompile the 1.21.1 client
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          /usr/bin/time -v -o work/decompile-time.txt python scripts/decompile.py \
+            --jar .minecraft/versions/1.21.1/1.21.1.jar \
+            --out work/src \
+            --vineflower .tools/vineflower-1.11.2.jar 2>&1 | tee work/decompile.log
+          grep -E "Maximum resident|Elapsed" work/decompile-time.txt || true
+
+      - name: TeaVM 1.21.1 link probe (wasm-gc)
+        id: teavm
+        run: |
+          set -uo pipefail
+          mkdir -p work
+          /usr/bin/time -v -o work/teavm-time.txt \
+            timeout --signal=KILL "${{ inputs.probe_timeout }}" \
+            gradle --no-daemon --console=plain :probe:generateWasmGC > work/teavm-probe.log 2>&1
+          code=$?
+          echo "gradle exit code: $code"
+          python3 scripts/summarize_teavm.py work/teavm-probe.log
+          grep -E "Maximum resident|Elapsed" work/teavm-time.txt || true
+          exit $code
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-logs
+          path: |
+            work/*.log
+            work/*.txt
+          if-no-files-found: ignore
+          retention-days: 14

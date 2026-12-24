@@ -1,0 +1,10 @@
+# Downloaded game files, tools and build output (never committed)
+.minecraft/
+.tools/
+.gradle/
+work/
+build/
+probe/build/
+**/build/
+*.part
+__pycache__/

@@ -1,0 +1,9 @@
+{
+  "version": "1.21.1",
+  "client_sha1": "30c73b1c5da787909b2f73340419fdf13b9def88",
+  "client_size": 26836906,
+  "main_class": "net.minecraft.client.main.Main",
+  "java_major": 21,
+  "asset_index": "17",
+  "teavm_version": "0.13.1"
+}
